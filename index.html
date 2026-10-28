@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="vi" class="night">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MDP · AI Tự Kiếm Tiền & Siêu Tổ Hợp Clip Hot 24h</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --text: #1e1b24;
+            --muted: #5a5266;
+            --panel: rgba(255, 250, 243, 0.88);
+            --card-bg: rgba(255, 255, 255, 0.92);
+            --sub-bg: rgba(245, 238, 228, 0.9);
+            --input-bg: #ffffff;
+            --border-gold: rgba(185, 122, 42, 0.45);
+            /* Màu cảnh sân bay ban ngày */
+            --hill1: #9db9d4; --hill2: #7f9fbf; --city: #8aa6c2;
+            --bld: #eef2f6; --bld2: #cfd8e2; --roof: #a6b5c7; --tower: #e4eaf0;
+            --apron: #c9cdd3; --road: #8e949d; --rwy: #4b5059; --grass1: #86b45f; --grass2: #5f8f45;
+            --mast: #7d8796; --mark: #f4f4ef;
+        }
+        :root.night {
+            --text: #fff4e4;
+            --muted: #cbd5e1;
+            --panel: rgba(18, 14, 28, 0.82);
+            --card-bg: rgba(24, 19, 36, 0.88);
+            --sub-bg: rgba(13, 10, 22, 0.88);
+            --input-bg: rgba(15, 23, 42, 0.95);
+            --border-gold: rgba(243, 191, 104, 0.42);
+            /* Màu cảnh sân bay ban đêm */
+            --hill1: #2b2652; --hill2: #211d43; --city: #1b1937;
+            --bld: #3b395a; --bld2: #2c2a47; --roof: #25233f; --tower: #43425f;
+            --apron: #2d2c41; --road: #1f1e2e; --rwy: #15151e; --grass1: #1e2b2b; --grass2: #142021;
+            --mast: #3c3b54; --mark: #b9b6c8;
+        }
+
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; color: var(--text); background-color: #120e24; overflow-x: hidden; transition: color 0.4s ease; }
+
+        /* Tùy chỉnh thanh cuộn cho gọn */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.1); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(243, 191, 104, 0.4); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(243, 191, 104, 0.8); }
+
+        .scene-bg { position: fixed; inset: 0; z-index: -2; width: 100%; height: 100%; pointer-events: none; }
+        .director-bg { position: fixed; inset: 0; z-index: -1; background-image: linear-gradient(180deg, rgba(10, 8, 20, 0.58) 0%, rgba(12, 9, 24, 0.82) 100%), url('bg-director.png'), url('Phòng giám đốc với mô hình sân bay.png'); background-size: cover; background-position: center; opacity: 0; pointer-events: none; transition: opacity 0.8s ease; }
+        body.use-director-bg .director-bg { opacity: 1; }
+
+        .scene-bg .day, .scene-bg .night { transition: opacity 1.2s ease; }
+        .scene-bg .night { opacity: 0; }
+        :root.night .scene-bg .night { opacity: 1; }
+        :root.night .scene-bg .day { opacity: 0; }
+        .f-hill1 { fill: var(--hill1); } .f-hill2 { fill: var(--hill2); } .f-city { fill: var(--city); }
+        .f-bld { fill: var(--bld); } .f-bld2 { fill: var(--bld2); } .f-roof { fill: var(--roof); } .f-tower { fill: var(--tower); }
+        .f-apron { fill: var(--apron); } .f-road { fill: var(--road); } .f-rwy { fill: var(--rwy); }
+        .f-grass1 { fill: var(--grass1); } .f-grass2 { fill: var(--grass2); } .f-mast { fill: var(--mast); } .f-mark { fill: var(--mark); }
+        .s-mark { stroke: var(--mark); }
+
+        .luxury-shell { background: var(--panel); border: 1.5px solid var(--border-gold); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45), 0 0 30px rgba(243, 191, 104, 0.12); }
+        .hub-card { background: var(--card-bg); border: 2px solid rgba(45, 212, 191, 0.65); border-radius: 20px; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25); transition: all 0.25s ease; }
+        .hub-card:hover { transform: translateY(-3px); border-color: #f3bf68; box-shadow: 0 12px 32px rgba(243, 191, 104, 0.25); }
+        .gold-card { background: var(--card-bg); border: 2px solid var(--border-gold); border-radius: 20px; transition: all 0.25s ease; }
+        .gold-card:hover { border-color: #ffd98d; transform: translateY(-2px); }
+        .sub-box { background: var(--sub-bg); border: 1px solid var(--border-gold); }
+        .theme-input { background: var(--input-bg); border: 1px solid var(--border-gold); color: var(--text); }
+        .theme-input:focus { outline: none; border-color: #2dd4bf; box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.2); }
+        .gold-btn { background: linear-gradient(105deg, #f1bd66, #ffd886 55%, #e9aa55); color: #2b1d28; font-weight: 800; box-shadow: 0 8px 20px rgba(217, 155, 72, 0.35); transition: all 0.2s ease; }
+        .gold-btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
+        .teal-btn { background: linear-gradient(135deg, #2dd4bf, #14b8a6); color: #042f2e; font-weight: 800; box-shadow: 0 8px 20px rgba(45, 212, 191, 0.3); transition: all 0.2s ease; }
+        .teal-btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
+        .tab-active { background: linear-gradient(105deg, #f1bd66, #ffd886) !important; color: #2b1d28 !important; font-weight: 800 !important; border-color: transparent !important; }
+
+        .side-wing-banner { position: fixed; top: 12px; bottom: 12px; width: 210px; z-index: 30; display: none; flex-direction: column; justify-content: space-between; padding: 16px 14px; border-radius: 22px; background: linear-gradient(180deg, rgba(20, 15, 32, 0.94) 0%, rgba(35, 24, 52, 0.96) 50%, rgba(16, 12, 28, 0.96) 100%); border: 2px solid rgba(243, 191, 104, 0.55); box-shadow: 0 15px 45px rgba(0,0,0,0.6), inset 0 0 24px rgba(243, 191, 104, 0.12); color: #fff4e4; cursor: pointer; transition: transform 0.25s ease, border-color 0.25s ease; }
+        .side-wing-banner:hover { border-color: #2dd4bf; transform: scale(1.015); }
+        @media (min-width: 1536px) { .side-wing-banner { display: flex; width: 230px; } .main-stage { padding-left: 250px; padding-right: 250px; } }
+        @media (min-width: 1280px) and (max-width: 1535px) { .side-wing-banner { display: flex; width: 185px; } .main-stage { padding-left: 200px; padding-right: 200px; } }
+
+        .rank-1 { background: linear-gradient(135deg, #f59e0b, #ef4444); color: white; }
+        .rank-2 { background: linear-gradient(135deg, #94a3b8, #475569); color: white; }
+        .rank-3 { background: linear-gradient(135deg, #d97706, #78350f); color: white; }
+    </style>
+</head>
+<body class="min-h-screen pb-28">
+
+    <!-- CẢNH NỀN SÂN BAY (SVG) -->
+    <svg class="scene-bg" id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs>
+            <linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8fdc"/><stop offset=".45" stop-color="#8cc4f1"/><stop offset=".72" stop-color="#cfe6f6"/><stop offset=".86" stop-color="#f8dfba"/></linearGradient>
+            <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05071a"/><stop offset=".42" stop-color="#151338"/><stop offset=".7" stop-color="#2f2050"/><stop offset=".84" stop-color="#6a3d55"/></linearGradient>
+            <radialGradient id="sunGlow"><stop offset="0" stop-color="#fff7d6" stop-opacity=".95"/><stop offset=".25" stop-color="#ffe7a3" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+            <radialGradient id="sunDisk" cx=".4" cy=".38"><stop offset="0" stop-color="#fffbe9"/><stop offset=".6" stop-color="#ffd76a"/><stop offset="1" stop-color="#ffb43f"/></radialGradient>
+            <radialGradient id="moonGlow"><stop offset="0" stop-color="#e3e8ff" stop-opacity=".55"/><stop offset=".35" stop-color="#c8d0ff" stop-opacity=".18"/><stop offset="1" stop-color="#c8d0ff" stop-opacity="0"/></radialGradient>
+            <radialGradient id="moonDisk" cx=".38" cy=".35"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#ece8db"/><stop offset="1" stop-color="#cfc9b8"/></radialGradient>
+            <radialGradient id="glowRed"><stop offset="0" stop-color="#ffd1c8"/><stop offset=".3" stop-color="#ff4a3a" stop-opacity=".7"/><stop offset="1" stop-color="#ff2a1a" stop-opacity="0"/></radialGradient>
+            <linearGradient id="glassDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8d9f3"/><stop offset=".55" stop-color="#7fb0da"/><stop offset="1" stop-color="#5d8fbf"/></linearGradient>
+            <linearGradient id="glassNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2a2"/><stop offset=".6" stop-color="#f5b866"/><stop offset="1" stop-color="#d98d45"/></linearGradient>
+            <linearGradient id="jetBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#eef1f6"/><stop offset="1" stop-color="#c3cad6"/></linearGradient>
+            <symbol id="jet" overflow="visible">
+                <path d="M-62,-7 L-81,-37 L-70,-38 L-44,-9 Z" fill="#4d344d"/>
+                <path d="M-66,-24 L-73,-35 L-70,-36 L-61,-25 Z" fill="#f0b45c"/>
+                <path d="M-74,-7 C-52,-11 30,-11 58,-9 C70,-8 79,-4 82,0 C79,4 70,6 58,6.5 L-66,6.5 C-73,6.5 -77,2 -74,-7 Z" fill="url(#jetBody)"/>
+                <path d="M-72,1.2 H78" stroke="#e2a446" stroke-width="1.8"/>
+                <path d="M-6,2.5 L-36,21 L-24,21.5 L26,4.5 Z" fill="#b6bdca"/>
+            </symbol>
+        </defs>
+        <rect class="day" width="1600" height="900" fill="url(#skyDay)"/>
+        <rect class="night" width="1600" height="900" fill="url(#skyNight)"/>
+        <g class="night" id="stars"></g>
+        <g transform="translate(120,100)">
+            <g class="day"><circle cx="560" cy="200" r="140" fill="url(#sunGlow)"/><circle cx="560" cy="200" r="42" fill="url(#sunDisk)"/></g>
+            <g class="night"><circle cx="560" cy="190" r="120" fill="url(#moonGlow)"/><circle cx="560" cy="190" r="32" fill="url(#moonDisk)"/></g>
+        </g>
+        <path class="f-hill1" d="M0,742 C120,700 240,716 360,700 C520,676 640,712 780,698 C930,682 1060,706 1210,690 C1360,676 1480,700 1600,688 V780 H0 Z"/>
+        <path class="f-hill2" d="M0,770 C160,752 300,760 460,750 C640,740 820,760 1000,750 C1180,742 1380,758 1600,748 V790 H0 Z"/>
+        <rect class="f-tower" x="566" y="578" width="20" height="200"/>
+        <path class="f-tower" d="M548,566 H604 L598,586 H554 Z"/>
+        <path class="f-roof" d="M542,552 H610 L604,566 H548 Z"/>
+        <circle cx="576" cy="510" r="9" fill="url(#glowRed)"/>
+        <rect class="f-bld" x="1170" y="716" width="440" height="62"/>
+        <rect class="day" x="1178" y="726" width="410" height="34" fill="url(#glassDay)"/>
+        <rect class="night" x="1178" y="726" width="410" height="34" fill="url(#glassNight)"/>
+        <rect class="f-apron" x="0" y="778" width="1600" height="12"/>
+        <rect class="f-road" x="0" y="790" width="1600" height="12"/>
+        <rect class="f-rwy" x="0" y="804" width="1600" height="34"/>
+        <path class="s-mark" d="M0,821 H1600" stroke-width="2.2" stroke-dasharray="26 22"/>
+        <rect class="f-grass1" x="0" y="838" width="1600" height="62"/>
+        <g><g transform="scale(-1,1)"><use href="#jet"/></g><animateMotion path="M1780,806 L900,806 C760,806 640,772 470,684 C320,606 120,450 -260,250" dur="38s" rotate="auto-reverse" repeatCount="indefinite"/></g>
+    </svg>
+
+    <!-- NỀN PHÒNG GIÁM ĐỐC -->
+    <div class="director-bg"></div>
+
+    <!-- BANNER QUẢNG CÁO TRÁI -->
+    <aside onclick="openContactQrModal('left_banner')" class="side-wing-banner left-3">
+        <div>
+            <div class="flex items-center justify-between">
+                <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">VỊ TRÍ VIP TRÁI</span>
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            </div>
+            <h3 class="mt-3 text-base font-black text-amber-300 leading-snug">ĐẶT BANNER QUẢNG CÁO TOÀN HỆ THỐNG</h3>
+            <p class="mt-1.5 text-xs text-slate-300 leading-relaxed">Phủ sóng thương hiệu của bạn trên 4 chuyên trang AI. <strong class="text-teal-300">GIẢM 50%</strong>!</p>
+        </div>
+        <div class="my-3 p-2.5 rounded-2xl bg-white/95 text-slate-900 text-center shadow-lg">
+            <div class="text-[10px] font-extrabold uppercase text-blue-700 mb-1">QUÉT ZALO CHỐT VỊ TRÍ</div>
+            <img src="zalo.jpg" onerror="this.src='https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=https://zalo.me/PhamMinhDuc'" alt="QR Zalo" class="w-32 h-32 mx-auto object-contain rounded-lg">
+            <div class="font-bold text-xs mt-1 text-slate-900">Phạm Minh Đức</div>
+        </div>
+        <div class="space-y-2 text-center">
+            <div class="text-[11px] text-amber-200 font-semibold">🔥 Chỉ từ 10.000đ / ngày</div>
+            <div class="w-full py-2.5 rounded-xl gold-btn text-xs uppercase tracking-wide">👆 Liên Hệ & Thuê</div>
+        </div>
+    </aside>
+
+    <!-- BANNER QUẢNG CÁO PHẢI -->
+    <aside onclick="openContactQrModal('right_banner')" class="side-wing-banner right-3">
+        <div>
+            <div class="flex items-center justify-between">
+                <span class="px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 text-[10px] font-extrabold uppercase tracking-wider">QUỸ DUY TRÌ AI</span>
+                <span class="text-xs">💎</span>
+            </div>
+            <h3 class="mt-3 text-base font-black text-teal-300 leading-snug">DONATE NUÔI SERVER & HỢP TÁC</h3>
+            <p class="mt-1.5 text-xs text-slate-300 leading-relaxed">Ủng hộ dự án từ 1.000đ hoặc thanh toán nhanh các gói dịch vụ.</p>
+        </div>
+        <div class="my-3 p-2.5 rounded-2xl bg-white text-slate-900 text-center shadow-lg">
+            <div class="text-[10px] font-extrabold uppercase text-red-600 mb-1">TECHCOMBANK • VIETQR</div>
+            <img src="qr-tcb.jpg" onerror="this.src='https://img.vietqr.io/image/TCB-689968998888-compact2.png?addInfo=DONATE%20MDP%20AI&accountName=PHAM%20MINH%20DUC'" alt="VietQR" class="w-32 h-32 mx-auto object-contain rounded-lg">
+            <div class="font-black text-xs mt-1 text-slate-900">PHAM MINH DUC</div>
+            <div class="font-mono font-bold text-[11px] text-red-600">6899 6899 8888</div>
+        </div>
+        <div class="space-y-2 text-center">
+            <div class="text-[11px] text-teal-200 font-semibold">⚡ Tự động ghi danh Sổ Cái</div>
+            <div class="w-full py-2.5 rounded-xl teal-btn text-xs uppercase tracking-wide">👆 Mở QR & Zalo</div>
+        </div>
+    </aside>
+
+    <!-- KHUNG CHÍNH -->
+    <div class="main-stage max-w-6xl mx-auto px-4 pt-5">
+        <header class="luxury-shell rounded-3xl p-4 sm:p-5 mb-6 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <svg class="w-12 h-12 shrink-0" viewBox="0 0 88 88" role="img">
+                    <defs>
+                        <linearGradient id="logoGold" x1="8" y1="5" x2="78" y2="82" gradientUnits="userSpaceOnUse"><stop stop-color="#ffe6ae"/><stop offset=".55" stop-color="#e5ab56"/><stop offset="1" stop-color="#bd7d41"/></linearGradient>
+                        <linearGradient id="logoBg" x1="14" y1="8" x2="71" y2="81" gradientUnits="userSpaceOnUse"><stop stop-color="#4d344d"/><stop offset="1" stop-color="#211a30"/></linearGradient>
+                    </defs>
+                    <rect x="3" y="3" width="82" height="82" rx="24" fill="url(#logoBg)" stroke="url(#logoGold)" stroke-width="2.5"/>
+                    <ellipse cx="44" cy="37" rx="29" ry="11" transform="rotate(-32 44 37)" fill="none" stroke="url(#logoGold)" stroke-width="2.2"/>
+                    <path d="M24 49c8-5 14-5 20 0 6-5 12-5 20 0v13c-8-4-14-4-20 1-6-5-12-5-20-1V49Z" fill="#fff0d2"/>
+                </svg>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold uppercase tracking-widest text-amber-400">Crafted by MDP · Phạm Minh Đức</span>
+                        <span class="px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-300 text-[10px] font-bold">PRO 2X VIEW</span>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-black tracking-tight">TỔ HỢP AI TỰ KIẾM TIỀN & CLIP HOT 24H</h1>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button onclick="shareStory()" class="teal-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5"><span>📣</span><span>Kể cho bạn bè</span></button>
+                <button onclick="openContactQrModal('donate')" class="gold-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5"><span>💳</span><span>QR Donate / Zalo</span></button>
+                <button onclick="toggleDirectorBg()" id="btn-bg-mode" class="px-3.5 py-2.5 rounded-xl sub-box text-xs font-bold hover:border-amber-400 transition">🏛️ Nền Phòng Chủ Tịch</button>
+                <button onclick="toggleTheme()" class="px-3.5 py-2.5 rounded-xl sub-box text-xs font-bold flex items-center gap-1.5 hover:border-teal-400 transition"><span>🌙</span><span>/</span><span>☀️</span></button>
+            </div>
+        </header>
+
+        <div onclick="openContactQrModal('mobile_banner')" class="xl:hidden mb-5 p-3.5 rounded-2xl luxury-shell flex items-center justify-between gap-3 cursor-pointer">
+            <div class="flex items-center gap-3">
+                <span class="text-2xl">📢</span>
+                <div class="text-xs">
+                    <div class="font-extrabold text-amber-400">LIÊN HỆ QUẢNG CÁO & TÀI TRỢ (GIẢM 50%)</div>
+                    <div class="opacity-80">Ấn vào để mở QR Zalo Phạm Minh Đức & QR Techcombank 6899 6899 8888</div>
+                </div>
+            </div>
+            <span class="px-3 py-1.5 rounded-xl gold-btn text-xs shrink-0">Mở QR →</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3.5 mb-7">
+            <div onclick="openModule('module-cliphot')" class="hub-card p-4 cursor-pointer flex lg:flex-col justify-between gap-3">
+                <div class="flex items-center justify-between"><span class="text-3xl">🔥</span><span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400 font-extrabold">TOP BXH</span></div>
+                <div><h2 class="text-base font-black uppercase tracking-wide text-teal-400">CLIP HOT 24H</h2><p class="text-xs mt-1 opacity-80 line-clamp-2">Clip viral, BXH YouTube & TikTok cập nhật mỗi giờ.</p></div>
+            </div>
+            <div onclick="openModule('module-congdong')" class="hub-card p-4 cursor-pointer flex lg:flex-col justify-between gap-3">
+                <div class="flex items-center justify-between"><span class="text-3xl">🗣️</span><span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-400 font-extrabold">SÔI ĐỘNG</span></div>
+                <div><h2 class="text-base font-black uppercase tracking-wide">BẢNG CỘNG ĐỒNG</h2><p class="text-xs mt-1 opacity-80 line-clamp-2">Đăng bài, hỏi đáp, chia sẻ kèo MMO & bình luận trực tiếp.</p></div>
+            </div>
+            <div onclick="openModule('module-taonhac')" class="hub-card p-4 cursor-pointer flex lg:flex-col justify-between gap-3">
+                <div class="flex items-center justify-between"><span class="text-3xl">🎵</span><span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-extrabold">1.000Đ/BÀI</span></div>
+                <div><h2 class="text-base font-black uppercase tracking-wide">TẠO NHẠC AI</h2><p class="text-xs mt-1 opacity-80 line-clamp-2">Đặt nhạc AI theo yêu cầu, quét QR đóng tiền nhận MP3 qua email.</p></div>
+            </div>
+            <div onclick="openModule('module-quangcao')" class="hub-card p-4 cursor-pointer flex lg:flex-col justify-between gap-3">
+                <div class="flex items-center justify-between"><span class="text-3xl">📢</span><span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-extrabold">GIẢM 50%</span></div>
+                <div><h2 class="text-base font-black uppercase tracking-wide">ĐĂNG QUẢNG CÁO</h2><p class="text-xs mt-1 opacity-80 line-clamp-2">Bảng giá công khai trên hệ 4 web + thuê Banner 2 bên sườn.</p></div>
+            </div>
+            <div onclick="openModule('module-doitac')" class="gold-card p-4 cursor-pointer flex lg:flex-col justify-between gap-3">
+                <div class="flex items-center justify-between"><span class="text-3xl">🤝</span><span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 font-extrabold">QR MUA NHANH</span></div>
+                <div><h2 class="text-base font-black uppercase tracking-wide text-amber-400">ĐỐI TÁC & ĐỒ NGHỀ</h2><p class="text-xs mt-1 opacity-80 line-clamp-2">Trạm MMO & đồ nghề Shopee chủ shop, có QR thanh toán & Zalo.</p></div>
+            </div>
+        </div>
+
+        <div id="module-viewer">
+            <!-- MODULE 1: CLIP HOT 24H -->
+            <section id="module-cliphot" class="module-box luxury-shell rounded-3xl p-5 sm:p-7 mb-8">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/25 pb-4 mb-6">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-3xl">🔥</span>
+                            <h3 class="text-xl sm:text-2xl font-black uppercase text-amber-400">RẠP CLIP HOT 24H — BẢNG XẾP HẠNG TRENDING</h3>
+                        </div>
+                        <p class="text-xs sm:text-sm opacity-80 mt-1">Màn hình xem kích thước lớn gấp đôi • Bảng xếp hạng cuộn gọn gàng không mỏi tay</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="switchPlatform('all', this)" class="plat-tab tab-active px-4 py-2 rounded-xl sub-box text-xs">🏆 Tất cả BXH</button>
+                        <button onclick="switchPlatform('youtube', this)" class="plat-tab px-4 py-2 rounded-xl sub-box text-xs">▶️ Top YouTube VN</button>
+                        <button onclick="switchPlatform('tiktok', this)" class="plat-tab px-4 py-2 rounded-xl sub-box text-xs">🎵 Top TikTok Viral</button>
+                        <button onclick="toggleApiBox()" class="px-3.5 py-2 rounded-xl sub-box text-xs font-bold text-teal-400 hover:border-teal-400">⚙️ Đồng bộ API</button>
+                    </div>
+                </div>
+
+                <div id="api-config-box" class="hidden mb-6 p-4 rounded-2xl sub-box space-y-3 text-xs">
+                    <div class="font-bold text-sm text-amber-400">🔗 Kết nối API Bảng Xếp Hạng Thời Gian Thực</div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="md:col-span-2 flex gap-2">
+                            <input type="text" id="yt-api-key-input" placeholder="Dán YouTube Data API v3 Key (AIzaSy...) để lấy Top 10 VN..." class="flex-1 theme-input rounded-xl px-3.5 py-2.5">
+                            <button onclick="fetchLiveYouTubeTrending()" class="gold-btn px-4 py-2.5 rounded-xl shrink-0">Tải Top YouTube</button>
+                        </div>
+                        <button onclick="fetchLiveTikTokTrending()" class="teal-btn px-4 py-2.5 rounded-xl w-full">🔄 Đồng bộ Top TikTok VN (Miễn phí)</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div class="lg:col-span-8 sub-box rounded-2xl p-3 sm:p-4">
+                        <div id="embed-screen" class="relative w-full rounded-xl overflow-hidden bg-black h-[320px] sm:h-[460px] lg:h-[500px] shadow-2xl">
+                            <iframe class="w-full h-full" src="https://www.youtube.com/embed/jfKfPfyJRdk?rel=0" title="YouTube Trending Player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        </div>
+                        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-amber-500/20">
+                            <div class="flex-1 min-w-[240px]">
+                                <div class="flex items-center gap-2">
+                                    <span id="now-playing-rank" class="text-xs font-black px-2.5 py-0.5 rounded rank-1">TOP #1 TRENDING</span>
+                                    <span id="now-playing-meta" class="text-xs opacity-75">Kênh: YouTube Trending VN • 1.8M lượt xem</span>
+                                </div>
+                                <h4 id="now-playing-title" class="font-extrabold text-base sm:text-lg mt-1">Tổng Hợp Nhạc Trẻ Lofi Chill Thịnh Hành Nhất Việt Nam 2026</h4>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="openContactQrModal('donate_clip')" class="gold-btn px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5"><span>☕</span><span>QR Donate Admin</span></button>
+                                <a id="now-playing-ext" href="https://www.youtube.com/watch?v=jfKfPfyJRdk" target="_blank" class="px-3.5 py-2 rounded-xl sub-box text-xs font-bold text-teal-400 hover:border-teal-400">Mở gốc ↗</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-4 flex flex-col justify-between space-y-4">
+                        <div class="sub-box rounded-2xl p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <h4 class="font-black text-sm uppercase text-amber-400">🏆 BXH CUỘN NHANH</h4>
+                                <span class="text-[11px] text-teal-400 font-semibold">Ấn vào để phát</span>
+                            </div>
+                            <!-- Thu gọn max-h để không mỏi tay cuộn -->
+                            <div id="trending-chart-list" class="space-y-2.5 max-h-72 overflow-y-auto pr-2"></div>
+                        </div>
+                        <div onclick="openContactQrModal('sponsor_chart')" class="p-4 rounded-2xl gold-card cursor-pointer flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-xs font-extrabold text-amber-400 uppercase">📌 Ghim Clip lên TOP #1?</div>
+                                <p class="text-[11px] opacity-80 mt-0.5">Quét QR tài trợ chỉ từ 10.000đ!</p>
+                            </div>
+                            <span class="px-3 py-1.5 rounded-xl gold-btn text-xs shrink-0">QR Ngay</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MODULE 2: BẢNG CỘNG ĐỒNG -->
+            <section id="module-congdong" class="module-box hidden luxury-shell rounded-3xl p-5 sm:p-7 mb-8">
+                <div class="flex items-center justify-between border-b border-amber-500/25 pb-4 mb-6">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-3xl">🗣️</span>
+                        <div>
+                            <h3 class="text-xl sm:text-2xl font-black uppercase text-amber-400">BẢNG CỘNG ĐỒNG & HỎI ĐÁP MMO</h3>
+                            <p class="text-xs opacity-80">Danh sách bình luận thu gọn, tích hợp thanh cuộn nhanh</p>
+                        </div>
+                    </div>
+                    <button onclick="openModule('module-cliphot')" class="px-3.5 py-2 rounded-xl sub-box text-xs font-bold">← Về Rạp Clip</button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <form onsubmit="submitCommunityPost(event)" class="lg:col-span-5 sub-box p-5 rounded-2xl space-y-3 h-fit">
+                        <h4 class="font-bold text-sm text-teal-400 uppercase">✍️ Đăng bài mới lên cộng đồng</h4>
+                        <input type="text" id="post-author" required placeholder="Tên hoặc biệt danh..." class="w-full theme-input rounded-xl px-3.5 py-2.5 text-xs">
+                        <select id="post-tag" class="w-full theme-input rounded-xl px-3.5 py-2.5 text-xs">
+                            <option value="Hỏi đáp AI">💡 Hỏi đáp AI</option>
+                            <option value="Khoe doanh thu">💰 Khoe doanh thu</option>
+                            <option value="Bình luận Clip Hot">🔥 Bình luận Clip Hot</option>
+                        </select>
+                        <textarea id="post-content" rows="4" required placeholder="Nhập nội dung chia sẻ..." class="w-full theme-input rounded-xl px-3.5 py-2.5 text-xs"></textarea>
+                        <button type="submit" class="w-full gold-btn py-3 rounded-xl text-xs uppercase">Đăng Bài Ngay →</button>
+                    </form>
+                    <!-- Thu gọn max-h để cuộn dễ dàng -->
+                    <div id="community-feed" class="lg:col-span-7 space-y-3 max-h-72 overflow-y-auto pr-2"></div>
+                </div>
+            </section>
+
+            <!-- MODULE 3: TẠO NHẠC AI -->
+            <section id="module-taonhac" class="module-box hidden luxury-shell rounded-3xl p-5 sm:p-7 mb-8">
+                <div class="flex items-center justify-between border-b border-amber-500/25 pb-4 mb-6">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-3xl">🎵</span>
+                        <div>
+                            <h3 class="text-xl sm:text-2xl font-black uppercase text-amber-400">XƯỞNG TẠO NHẠC AI — QUÉT QR NHẬN MP3</h3>
+                        </div>
+                    </div>
+                    <button onclick="openModule('module-cliphot')" class="px-3.5 py-2 rounded-xl sub-box text-xs font-bold">← Về Rạp Clip</button>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <form onsubmit="submitMusicOrder(event)" class="lg:col-span-7 sub-box p-5 rounded-2xl space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Chọn gói nhạc AI *</label>
+                                <select id="music-package" onchange="updateMusicQrPreview()" class="w-full theme-input rounded-xl px-3.5 py-2.5 text-xs">
+                                    <option value="1000">🎵 Gói Tự Động — 1.000đ (MP3)</option>
+                                    <option value="24000">🎶 Nhạc nền Video không bản quyền — 24.000đ</option>
+                                    <option value="39000">🌟 Bài hát cá nhân hóa viết tên — 39.000đ</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Thể loại giai điệu *</label>
+                                <select id="music-style" class="w-full theme-input rounded-xl px-3.5 py-2.5 text-xs">
+                                    <option value="Pop Ballad sâu lắng">Pop Ballad sâu lắng</option>
+                                    <option value="Lofi Chill nhẹ nhàng">Lofi Chill nhẹ nhàng</option>
+                                    <option value="EDM sôi động">Vinahouse / EDM sôi động</option>
+                                </select>
+                            </div>
+                        </div>
+                        <input type="text" id="music-email" required placeholder="Nhập Email hoặc số Zalo nhận nhạc..." class="w-full theme-input rounded-xl px-3.5 py-2.5 text-xs">
+                        <textarea id="music-prompt" rows="3" required placeholder="Câu chuyện / Tên muốn viết bài hát..." class="w-full theme-input rounded-xl px-3.5 py-2.5 text-xs"></textarea>
+                        <button type="submit" class="w-full gold-btn py-3.5 rounded-xl text-sm uppercase">Tạo Mã Đơn & Quét QR Đóng Tiền →</button>
+                    </form>
+                    <div class="lg:col-span-5 sub-box p-5 rounded-2xl text-center space-y-3">
+                        <span class="px-3 py-1 rounded-full bg-red-500/20 text-red-400 text-[11px] font-extrabold uppercase">QR ĐÓNG TIỀN TẠO NHẠC</span>
+                        <h4 class="font-black text-base text-amber-400">TECHCOMBANK • PHAM MINH DUC</h4>
+                        <div class="bg-white p-3 rounded-2xl inline-block shadow-xl">
+                            <img id="music-qr-img" src="https://img.vietqr.io/image/TCB-689968998888-compact2.png?amount=1000&addInfo=DAT%20NHAC%20AI&accountName=PHAM%20MINH%20DUC" alt="QR Đóng Tiền" class="w-44 h-44 mx-auto object-contain">
+                        </div>
+                        <div id="music-qr-caption" class="text-xs font-bold text-teal-400">Số tiền tự động: 1.000đ • Nội dung: DAT NHAC AI</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MODULE 4: ĐĂNG QUẢNG CÁO -->
+            <section id="module-quangcao" class="module-box hidden luxury-shell rounded-3xl p-5 sm:p-7 mb-8">
+                <div class="flex items-center justify-between border-b border-amber-500/25 pb-4 mb-6">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-3xl">📢</span>
+                        <div><h3 class="text-xl sm:text-2xl font-black uppercase text-amber-400">ĐĂNG QUẢNG CÁO — GIẢM 50%</h3></div>
+                    </div>
+                    <button onclick="openModule('module-cliphot')" class="px-3.5 py-2 rounded-xl sub-box text-xs font-bold">← Về Rạp Clip</button>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div class="lg:col-span-7 space-y-4">
+                        <form onsubmit="submitAdBooking(event)" class="sub-box p-5 rounded-2xl space-y-3 text-xs">
+                            <h4 class="font-bold text-sm text-amber-400 uppercase">📝 Thông tin Banner / Link Quảng Cáo</h4>
+                            <input type="text" id="ad-title" required placeholder="Tên Shop / Thông điệp quảng cáo..." class="w-full theme-input rounded-xl px-3.5 py-2.5">
+                            <input type="url" id="ad-link" required placeholder="Link đích (https://...)" class="w-full theme-input rounded-xl px-3.5 py-2.5">
+                            <select id="ad-plan" onchange="updateAdQrPreview()" class="w-full theme-input rounded-xl px-3.5 py-2.5">
+                                <option value="10000">Gói 1 Ngày — 10.000đ</option>
+                                <option value="49000" selected>Gói 7 Ngày VIP — 49.000đ</option>
+                                <option value="149000">Gói 30 Ngày Banner 2 Bên — 149.000đ</option>
+                            </select>
+                            <button type="submit" class="w-full teal-btn py-3 rounded-xl text-sm uppercase">Tạo Mã QR Thanh Toán →</button>
+                        </form>
+                    </div>
+                    <div class="lg:col-span-5 sub-box p-5 rounded-2xl text-center space-y-3">
+                        <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-extrabold uppercase">QR ĐÓNG TIỀN QUẢNG CÁO</span>
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                            <div class="bg-white p-2.5 rounded-xl text-slate-900">
+                                <div class="text-[10px] font-extrabold text-red-600 mb-1">TECHCOMBANK</div>
+                                <img id="ad-qr-img" src="https://img.vietqr.io/image/TCB-689968998888-compact2.png?amount=49000&addInfo=THUE%20QC%20MDP&accountName=PHAM%20MINH%20DUC" class="w-36 h-36 mx-auto object-contain">
+                            </div>
+                            <div class="bg-white p-2.5 rounded-xl text-slate-900">
+                                <div class="text-[10px] font-extrabold text-blue-700 mb-1">ZALO QUẢN TRỊ</div>
+                                <img src="zalo.jpg" onerror="this.src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://zalo.me/PhamMinhDuc'" class="w-36 h-36 mx-auto object-contain">
+                            </div>
+                        </div>
+                        <p id="ad-qr-caption" class="text-xs text-teal-300 font-semibold">Quét QR Techcombank 49.000đ & nhắn Zalo để ghim Banner ngay!</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MODULE 5: ĐỐI TÁC & ĐỒ NGHỀ -->
+            <section id="module-doitac" class="module-box hidden luxury-shell rounded-3xl p-5 sm:p-7 mb-8">
+                <div class="flex items-center justify-between border-b border-amber-500/25 pb-4 mb-6">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-3xl">🤝</span>
+                        <h3 class="text-xl sm:text-2xl font-black uppercase text-amber-400">ĐỐI TÁC & ĐỒ NGHỀ TÔI GIỚI THIỆU</h3>
+                    </div>
+                    <button onclick="openModule('module-cliphot')" class="px-3.5 py-2 rounded-xl sub-box text-xs font-bold">← Về Rạp Clip</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    <div class="sub-box p-5 rounded-2xl flex flex-col justify-between space-y-4">
+                        <div>
+                            <span class="px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-extrabold">TRẠM MMO • BÁN CHẠY</span>
+                            <h4 class="font-black text-base mt-2">Combo Tài Khoản Canva Pro + CapCut Pro + ChatGPT Plus</h4>
+                            <div class="text-lg font-black text-teal-400 mt-2">99.000đ <span class="text-xs font-normal opacity-70">/ trọn bộ</span></div>
+                        </div>
+                        <button onclick="openProductQrModal('Combo Tài Khoản AI Trạm MMO', 99000)" class="w-full gold-btn py-2.5 rounded-xl text-xs">📲 Quét QR Mua Ngay</button>
+                    </div>
+                    <div class="sub-box p-5 rounded-2xl flex flex-col justify-between space-y-4">
+                        <div>
+                            <span class="px-2.5 py-0.5 rounded bg-teal-500/20 text-teal-300 text-[10px] font-extrabold">SOURCE CODE VIP</span>
+                            <h4 class="font-black text-base mt-2">Bản Quyền Source Code Web AI Tự Kiếm Tiền (Full QR Riêng)</h4>
+                            <div class="text-lg font-black text-teal-400 mt-2">199.000đ</div>
+                        </div>
+                        <button onclick="openProductQrModal('Source Code Web AI Tự Kiếm Tiền', 199000)" class="w-full gold-btn py-2.5 rounded-xl text-xs">📲 Quét QR Mua Ngay</button>
+                    </div>
+                    <div class="sub-box p-5 rounded-2xl flex flex-col justify-between space-y-4">
+                        <div>
+                            <span class="px-2.5 py-0.5 rounded bg-orange-500/20 text-orange-300 text-[10px] font-extrabold">ĐỒ NGHỀ CHỦ SHOP</span>
+                            <h4 class="font-black text-base mt-2">Bộ Mic Thu Âm Không Dây Lọc Ồn + Đèn Livestream Studio</h4>
+                            <div class="text-lg font-black text-teal-400 mt-2">249.000đ</div>
+                        </div>
+                        <button onclick="openProductQrModal('Bộ Mic & Đèn Livestream Chủ Shop', 249000)" class="w-full teal-btn py-2.5 rounded-xl text-xs">📲 QR Mua Sản Phẩm</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- KHU VỰC THỐNG KÊ & THANH TOÁN (THU GỌN DANH SÁCH) -->
+        <section class="luxury-shell rounded-3xl p-5 sm:p-7 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+                <div class="sub-box rounded-2xl p-5 text-center flex flex-col justify-between">
+                    <div>
+                        <span class="px-3 py-1 rounded-full bg-red-500/20 text-red-400 text-[11px] font-extrabold uppercase">1. QR DONATE / ĐÓNG TIỀN</span>
+                        <h3 class="font-black text-base mt-2">TECHCOMBANK VIETQR</h3>
+                        <div class="my-3 bg-white p-3 rounded-2xl inline-block shadow-lg">
+                            <img id="center-tcb-qr" src="qr-tcb.jpg" onerror="this.src='https://img.vietqr.io/image/TCB-689968998888-compact2.png?addInfo=UNG%20HO%20MDP&accountName=PHAM%20MINH%20DUC'" alt="QR Techcombank" class="w-44 h-44 mx-auto object-contain">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+                        <button onclick="setQuickDonate(10000)" class="py-1.5 rounded-lg sub-box font-bold hover:border-amber-400">10K</button>
+                        <button onclick="setQuickDonate(50000)" class="py-1.5 rounded-lg sub-box font-bold hover:border-amber-400">50K</button>
+                        <button onclick="setQuickDonate(100000)" class="py-1.5 rounded-lg sub-box font-bold hover:border-amber-400">100K</button>
+                    </div>
+                </div>
+                <div class="sub-box rounded-2xl p-5 text-center flex flex-col justify-between">
+                    <div>
+                        <span class="px-3 py-1 rounded-full bg-blue-500/20 text-blue-400 text-[11px] font-extrabold uppercase">2. QR ZALO LIÊN HỆ</span>
+                        <h3 class="font-black text-base mt-2">ZALO: PHẠM MINH ĐỨC</h3>
+                        <div class="my-3 bg-white p-3 rounded-2xl inline-block shadow-lg">
+                            <img src="zalo.jpg" onerror="this.src='https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=https://zalo.me/PhamMinhDuc'" alt="Danh thiếp Zalo" class="w-44 h-44 mx-auto object-contain">
+                        </div>
+                    </div>
+                    <button onclick="openContactQrModal('zalo_direct')" class="w-full py-2.5 rounded-xl teal-btn text-xs uppercase">💬 Phóng To Zalo</button>
+                </div>
+                <div class="sub-box rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                        <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[11px] font-extrabold uppercase">3. SỔ CÁI MINH BẠCH</span>
+                        <div class="grid grid-cols-2 gap-2.5 my-3">
+                            <div class="p-3 rounded-xl bg-black/30 border border-amber-500/30">
+                                <div class="text-[11px] opacity-75">Tổng thu tự động</div>
+                                <div id="stat-total-rev" class="text-lg font-black text-amber-400">689.000đ</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-black/30 border border-teal-500/30">
+                                <div class="text-[11px] opacity-75">Đơn hoàn tất</div>
+                                <div id="stat-total-orders" class="text-lg font-black text-teal-400">34 đơn</div>
+                            </div>
+                        </div>
+                        <!-- Rút gọn sổ cái -->
+                        <div id="ledger-list" class="space-y-1.5 text-xs max-h-36 overflow-y-auto pr-2"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- POPUP MODAL -->
+    <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="luxury-shell rounded-3xl max-w-2xl w-full p-6 sm:p-7 relative">
+            <button onclick="closeQrModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full sub-box font-bold text-sm hover:border-amber-400">✕</button>
+            <div class="text-center mb-5">
+                <span id="modal-badge" class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-extrabold uppercase">KẾT NỐI VỚI PHẠM MINH ĐỨC</span>
+                <h3 id="modal-title" class="text-xl font-black text-white mt-2">QUÉT MÃ LIÊN HỆ ZALO & QR TECHCOMBANK</h3>
+                <p id="modal-subtitle" class="text-xs text-slate-300 mt-1">Hỗ trợ giao dịch tự động</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div class="bg-white rounded-2xl p-4 text-slate-900 text-center shadow-xl">
+                    <div class="text-xs font-black text-red-600 uppercase">TECHCOMBANK • VIETQR 24/7</div>
+                    <div class="font-extrabold text-sm mt-0.5">PHAM MINH DUC</div>
+                    <div class="font-mono font-black text-base text-red-600 mb-2">6899 6899 8888</div>
+                    <img id="modal-tcb-qr" src="qr-tcb.jpg" onerror="this.src='https://img.vietqr.io/image/TCB-689968998888-compact2.png?addInfo=LIEN%20HE%20MDP&accountName=PHAM%20MINH%20DUC'" alt="QR Techcombank" class="w-48 h-48 mx-auto object-contain rounded-lg">
+                    <div id="modal-amount-note" class="mt-2 text-xs font-bold text-emerald-700 bg-emerald-100 py-1 px-2 rounded-lg">Quét bằng mọi App Ngân hàng</div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 text-slate-900 text-center shadow-xl">
+                    <div class="text-xs font-black text-blue-600 uppercase">ZALO CHÍNH THỨC</div>
+                    <div class="font-extrabold text-sm mt-0.5">Phạm Minh Đức</div>
+                    <div class="text-xs text-slate-500 mb-2">Mở Zalo quét mã nhắn tin</div>
+                    <img src="zalo.jpg" onerror="this.src='https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=https://zalo.me/PhamMinhDuc'" alt="QR Zalo" class="w-48 h-48 mx-auto object-contain rounded-lg">
+                    <div class="mt-2 text-xs font-bold text-blue-700 bg-blue-100 py-1 px-2 rounded-lg">Hỗ trợ tự động 24/7</div>
+                </div>
+            </div>
+            <div class="mt-5 flex justify-end pt-4 border-t border-white/10">
+                <button onclick="confirmSimulatedPayment()" class="gold-btn px-5 py-2.5 rounded-xl text-xs uppercase">✅ Đã Quét QR & Chuyển Khoản</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS -->
+    <script>
+        function toggleTheme() { document.documentElement.classList.toggle('night'); }
+        function toggleDirectorBg() { document.body.classList.toggle('use-director-bg'); }
+        function openModule(id) {
+            document.querySelectorAll('.module-box').forEach(el => el.classList.add('hidden'));
+            const t = document.getElementById(id); if (t) { t.classList.remove('hidden'); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        }
+        function toggleApiBox() { document.getElementById('api-config-box').classList.toggle('hidden'); }
+        function shareStory() { navigator.clipboard.writeText(window.location.href); alert('Đã sao chép link!'); }
+
+        let pendingPaymentAmount = 50000;
+        let pendingPaymentTitle = 'Donate ủng hộ hệ thống MDP AI';
+        function getVietQrUrl(amount, info) {
+            const cleanInfo = encodeURIComponent(info || 'MDP AI');
+            const amtParam = amount > 0 ? `amount=${amount}&` : '';
+            return `https://img.vietqr.io/image/TCB-689968998888-compact2.png?${amtParam}addInfo=${cleanInfo}&accountName=PHAM%20MINH%20DUC`;
+        }
+
+        function openContactQrModal(source) {
+            const modal = document.getElementById('qr-modal');
+            if (source === 'left_banner' || source === 'mobile_banner') {
+                pendingPaymentAmount = 49000; pendingPaymentTitle = 'Thuê Banner Quảng Cáo VIP';
+                document.getElementById('modal-tcb-qr').src = getVietQrUrl(49000, 'THUE BANNER QC');
+                document.getElementById('modal-amount-note').innerText = 'Tự động điền: 49.000đ';
+            } else {
+                pendingPaymentAmount = 20000; pendingPaymentTitle = 'Donate duy trì Server AI';
+                document.getElementById('modal-tcb-qr').src = getVietQrUrl(0, 'DONATE MDP AI');
+                document.getElementById('modal-amount-note').innerText = 'STK: 6899 6899 8888';
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function openProductQrModal(productName, price) {
+            pendingPaymentAmount = price; pendingPaymentTitle = `Mua: ${productName}`;
+            document.getElementById('modal-tcb-qr').src = getVietQrUrl(price, productName.slice(0, 22));
+            document.getElementById('modal-amount-note').innerText = `Số tiền: ${price.toLocaleString('vi-VN')}đ`;
+            document.getElementById('qr-modal').classList.remove('hidden');
+        }
+        function closeQrModal() { document.getElementById('qr-modal').classList.add('hidden'); }
+        function setQuickDonate(amount) {
+            document.getElementById('center-tcb-qr').src = getVietQrUrl(amount, `DONATE ${amount / 1000}K MDP`);
+            openProductQrModal(`Donate ${amount.toLocaleString('vi-VN')}đ`, amount);
+        }
+
+        function updateMusicQrPreview() {
+            const price = parseInt(document.getElementById('music-package').value, 10);
+            document.getElementById('music-qr-img').src = getVietQrUrl(price, `NHAC AI ${price}`);
+            document.getElementById('music-qr-caption').innerText = `Số tiền tự động: ${price.toLocaleString('vi-VN')}đ`;
+        }
+        function updateAdQrPreview() {
+            const price = parseInt(document.getElementById('ad-plan').value, 10);
+            document.getElementById('ad-qr-img').src = getVietQrUrl(price, `QUANG CAO ${price}`);
+        }
+
+        let totalRev = 689000; let totalOrders = 34;
+        const ledgerEntries = [
+            { title: 'Mua Source Code', amount: '+199.000đ', time: 'Vừa xong' },
+            { title: 'Thuê Banner QC', amount: '+49.000đ', time: '14 phút trước' }
+        ];
+        function renderLedger() {
+            document.getElementById('stat-total-rev').innerText = totalRev.toLocaleString('vi-VN') + 'đ';
+            document.getElementById('stat-total-orders').innerText = totalOrders + ' đơn';
+            document.getElementById('ledger-list').innerHTML = ledgerEntries.map(item => `
+                <div class="flex justify-between py-1.5 border-b border-white/10">
+                    <div class="truncate pr-2"><span class="font-semibold">${item.title}</span><span class="text-[10px] opacity-60 block">${item.time}</span></div>
+                    <strong class="text-teal-400 font-mono">${item.amount}</strong>
+                </div>
+            `).join('');
+        }
+        renderLedger();
+
+        function confirmSimulatedPayment() {
+            totalRev += pendingPaymentAmount; totalOrders += 1;
+            ledgerEntries.unshift({ title: pendingPaymentTitle, amount: `+${pendingPaymentAmount.toLocaleString('vi-VN')}đ`, time: 'Vừa xong' });
+            renderLedger(); closeQrModal(); alert(`Giao dịch "${pendingPaymentTitle}" đã lưu vào Sổ Cái!`);
+        }
+
+        let currentPlatform = 'all';
+        let trendingItems = [
+            { platform: 'youtube', platformLabel: '▶️ YouTube', title: 'Nhạc Lofi Chill', channel: 'Music VN', views: '1.8M lượt xem', embedUrl: 'https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=1' },
+            { platform: 'tiktok', platformLabel: '🎵 TikTok', title: 'Biến hình AI', channel: '@tiktok', views: '2.4M lượt xem', embedUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4', isDirectVideo: true }
+        ];
+        function switchPlatform(plat, btn) {
+            currentPlatform = plat;
+            document.querySelectorAll('.plat-tab').forEach(b => b.classList.remove('tab-active'));
+            if (btn) btn.classList.add('tab-active');
+            renderTrendingChart();
+        }
+        function renderTrendingChart() {
+            const list = document.getElementById('trending-chart-list');
+            const filtered = currentPlatform === 'all' ? trendingItems : trendingItems.filter(i => i.platform === currentPlatform);
+            list.innerHTML = filtered.map((item, idx) => `
+                <div onclick="playTrendingItem(${idx})" class="cursor-pointer p-3 rounded-xl sub-box hover:border-amber-400 flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl font-black text-xs flex items-center justify-center shrink-0 rank-1">#${idx+1}</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-[10px] font-extrabold text-teal-400">${item.platformLabel} <span class="opacity-65 truncate font-normal text-white">• ${item.channel}</span></div>
+                        <h5 class="font-bold text-xs truncate mt-0.5">${item.title}</h5>
+                    </div>
+                </div>
+            `).join('');
+        }
+        renderTrendingChart();
+
+        function playTrendingItem(filteredIndex) {
+            const filtered = currentPlatform === 'all' ? trendingItems : trendingItems.filter(i => i.platform === currentPlatform);
+            const item = filtered[filteredIndex];
+            if (!item) return;
+            const screen = document.getElementById('embed-screen');
+            if (item.isDirectVideo) screen.innerHTML = `<video src="${item.embedUrl}" controls autoplay playsinline class="w-full h-full object-contain bg-black"></video>`;
+            else screen.innerHTML = `<iframe class="w-full h-full" src="${item.embedUrl}" frameborder="0" allowfullscreen></iframe>`;
+            document.getElementById('now-playing-title').innerText = item.title;
+        }
+
+        async function fetchLiveYouTubeTrending() {
+            const apiKey = document.getElementById('yt-api-key-input').value.trim();
+            if (!apiKey) { alert('Vui lòng nhập API Key!'); return; }
+            try {
+                // ĐÃ SỬA LỖI TỰ ĐỘNG ĐỔI ®ionCode THÀNH ®ionCode
+                const apiUrl = "https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&chart=mostPopular" + "&" + "regionCode=VN&maxResults=10&key=" + apiKey;
+                const res = await fetch(apiUrl);
+                const data = await res.json();
+                if (data.error) throw new Error(data.error.message);
+                const ytList = data.items.map((v, i) => ({
+                    platform: 'youtube', platformLabel: `▶️ YouTube #${i+1}`, title: v.snippet.title,
+                    channel: v.snippet.channelTitle, views: Number(v.statistics.viewCount||0).toLocaleString('vi-VN') + ' lượt xem',
+                    embedUrl: `https://www.youtube.com/embed/${v.id}?autoplay=1`
+                }));
+                trendingItems = [...ytList, ...trendingItems.filter(x => x.platform === 'tiktok')];
+                switchPlatform('youtube'); playTrendingItem(0); alert('Tải Top YouTube VN thành công!');
+            } catch (e) { alert('Lỗi: ' + e.message); }
+        }
+
+        async function fetchLiveTikTokTrending() {
+            try {
+                const res = await fetch('https://www.tikwm.com/api/feed/list?region=VN&count=8');
+                const json = await res.json();
+                const tkList = json.data.map((v, i) => ({
+                    platform: 'tiktok', platformLabel: `🎵 TikTok #${i+1}`, title: v.title || 'TikTok VN',
+                    channel: '@' + (v.author?.unique_id || 'tiktok'), views: Number(v.play_count||100000).toLocaleString('vi-VN') + ' lượt',
+                    embedUrl: v.play, isDirectVideo: true
+                }));
+                trendingItems = [...tkList, ...trendingItems.filter(x => x.platform === 'youtube')];
+                switchPlatform('tiktok'); playTrendingItem(0);
+            } catch (e) { alert('Mạng chặn CORS, tải danh sách dự phòng.'); }
+        }
+
+        const commPosts = [{ author: 'Minh Quân', tag: 'Khen ngợi', content: 'Giao diện mới gọn và đẹp quá!', time: 'Vừa xong' }];
+        function renderCommunity() {
+            document.getElementById('community-feed').innerHTML = commPosts.map(p => `
+                <div class="p-3.5 rounded-2xl sub-box text-xs"><strong class="text-amber-400">${p.author}</strong> <p class="mt-1">${p.content}</p></div>
+            `).join('');
+        }
+        renderCommunity();
+        function submitCommunityPost(e) { e.preventDefault(); commPosts.unshift({ author: document.getElementById('post-author').value, tag: document.getElementById('post-tag').value, content: document.getElementById('post-content').value, time: 'Vừa xong' }); renderCommunity(); e.target.reset(); }
+        function submitMusicOrder(e) { e.preventDefault(); const p = parseInt(document.getElementById('music-package').value, 10); openProductQrModal('Đặt Nhạc AI', p); }
+        function submitAdBooking(e) { e.preventDefault(); const p = parseInt(document.getElementById('ad-plan').value, 10); openProductQrModal('Quảng cáo', p); }
+    </script>
+</body>
+</html>
